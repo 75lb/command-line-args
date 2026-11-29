@@ -41,7 +41,9 @@ class ArgvArray extends Array {
     } else {
       /* if no argv supplied, assume we are parsing process.argv */
       argv = process.argv.slice(0);
-      const deleteCount = process.execArgv.some(isExecArg) ? 1 : 2;
+      /* Electron's default app takes an app path; a bundled main process does not. */
+      const bundledElectron = process.versions.electron && process.type === 'browser' && !process.defaultApp;
+      const deleteCount = bundledElectron || process.execArgv.some(isExecArg) ? 1 : 2;
       argv.splice(0, deleteCount);
     }
     argv.forEach(arg => this.push(String(arg)));
@@ -901,7 +903,7 @@ class GroupedOutput extends Output {
  */
 
 /**
- * Returns an object containing all option values set on the command line. By default it parses the global  [`process.argv`](https://nodejs.org/api/process.html#process_process_argv) array.
+ * Returns an object containing all option values set on the command line. By default it parses the global  [`process.argv`](https://nodejs.org/api/process.html#process_process_argv) array. In the Electron main process, the executable and any app path supplied to the default Electron executable are skipped.
  *
  * Parsing is strict by default - an exception is thrown if the user sets a singular option more than once or sets an unknown value or option (one without a valid [definition](https://github.com/75lb/command-line-args/blob/master/doc/option-definition.md)). To be more permissive, enabling [partial](https://github.com/75lb/command-line-args/wiki/Partial-mode-example) or [stopAtFirstUnknown](https://github.com/75lb/command-line-args/wiki/stopAtFirstUnknown) modes will return known options in the usual manner while collecting unknown arguments in a separate `_unknown` property.
  *
