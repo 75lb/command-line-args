@@ -264,7 +264,7 @@ class OptionDefinition {
     this.alias = definition.alias;
 
     /**
-    * Set this flag if the option takes a list of values. You will receive an array of values, each passed through the `type` function (if specified).
+    * Set this flag if the option takes a list of values. You will receive an array of values, each passed through the `type` function (if specified). A non-Boolean option supplied without a value adds `null` to the array.
     *
     * ```js
     * const optionDefinitions = [
@@ -656,7 +656,7 @@ class ArgvParser {
     let unknownFound = false;
     let origArg;
 
-    for (let arg of this.argv) {
+    for (let [index, arg] of this.argv.entries()) {
       if (t.isPlainObject(arg)) {
         origArg = arg.origArg;
         arg = arg.arg;
@@ -673,6 +673,11 @@ class ArgvParser {
         value = undefined;
         if (def) {
           value = def.isBoolean() ? true : null;
+          if (value === null && def.isMultiple()) {
+            /* A separate value will be yielded on the next iteration. */
+            const next = this.argv[index + 1];
+            if (typeof next === 'string' && isValue(next)) value = undefined;
+          }
           event = 'set';
         } else {
           event = 'unknown_option';
@@ -764,11 +769,10 @@ class Option {
   _set (val, state) {
     const def = this.definition;
     if (def.isMultiple()) {
-      /* don't add null or undefined to a multiple */
-      if (val !== null && val !== undefined) {
+      if (val !== undefined) {
         const arr = this.get();
         if (this.state === 'default') arr.length = 0;
-        arr.push(def.type(val));
+        arr.push(val === null ? null : def.type(val));
         this.state = state;
       }
     } else {

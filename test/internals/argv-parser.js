@@ -52,7 +52,7 @@ tom.test('long option, string multiple', function () {
   a.ok(result[2].def)
   result.forEach(r => delete r.def)
   a.deepStrictEqual(result, [
-    { event: 'set', arg: '--one', name: 'one', value: null },
+    { event: 'set', arg: '--one', name: 'one', value: undefined },
     { event: 'set', arg: '1', name: 'one', value: '1' },
     { event: 'set', arg: '2', name: 'one', value: '2' }
   ])
@@ -72,7 +72,7 @@ tom.test('long option, string multiple then boolean', function () {
   a.ok(result[3].def)
   result.forEach(r => delete r.def)
   a.deepStrictEqual(result, [
-    { event: 'set', arg: '--one', name: 'one', value: null },
+    { event: 'set', arg: '--one', name: 'one', value: undefined },
     { event: 'set', arg: '1', name: 'one', value: '1' },
     { event: 'set', arg: '2', name: 'one', value: '2' },
     { event: 'set', arg: '--two', name: 'two', value: true }
@@ -169,7 +169,7 @@ tom.test('long option, string lazyMultiple bad', function () {
   a.ok(!result[2].def)
   result.forEach(r => delete r.def)
   a.deepStrictEqual(result, [
-    { event: 'set', arg: '--one', name: 'one', value: null },
+    { event: 'set', arg: '--one', name: 'one', value: undefined },
     { event: 'set', arg: '1', name: 'one', value: '1' },
     { event: 'unknown_value', arg: '2', name: '_unknown', value: undefined }
   ])
@@ -188,9 +188,9 @@ tom.test('long option, string lazyMultiple good', function () {
   a.ok(result[3].def)
   result.forEach(r => delete r.def)
   a.deepStrictEqual(result, [
-    { event: 'set', arg: '--one', name: 'one', value: null },
+    { event: 'set', arg: '--one', name: 'one', value: undefined },
     { event: 'set', arg: '1', name: 'one', value: '1' },
-    { event: 'set', arg: '--one', name: 'one', value: null },
+    { event: 'set', arg: '--one', name: 'one', value: undefined },
     { event: 'set', arg: '2', name: 'one', value: '2' }
   ])
 })

@@ -75,4 +75,17 @@ tom.test('string, defaultOption', function () {
   })
 })
 
+for (const mode of ['multiple', 'lazyMultiple']) {
+  tom.test(mode + ' preserves missing values in argument order', function () {
+    const definitions = [
+      { name: 'flag', alias: 'f', type: Number, [mode]: true, defaultValue: 9 }
+    ]
+    const argv = ['-f', '--flag=1', '--flag', '2', '--flag']
+    a.deepStrictEqual(commandLineArgs(definitions, { argv }), { flag: [null, 1, 2, null] })
+    a.deepStrictEqual(commandLineArgs(definitions, { argv: ['--flag'] }), { flag: [null] })
+    a.deepStrictEqual(commandLineArgs(definitions, { argv: ['-f', '-ff', '3'] }), { flag: [null, null, 3] })
+    a.deepStrictEqual(commandLineArgs(definitions, { argv: [] }), { flag: [9] })
+  })
+}
+
 export default tom

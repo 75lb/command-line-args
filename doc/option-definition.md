@@ -106,7 +106,7 @@ const optionDefinitions = [
 <a name="module_option-definition--OptionDefinition+multiple"></a>
 
 #### option.multiple : <code>boolean</code>
-Set this flag if the option takes a list of values. You will receive an array of values, each passed through the `type` function (if specified).
+Set this flag if the option takes a list of values. You will receive an array of values, each passed through the `type` function (if specified). A non-Boolean option supplied without a value adds `null` to the array.
 
 ```js
 const optionDefinitions = [

@@ -59,7 +59,7 @@ tom.test('multiple: different values', function () {
   )
   a.deepStrictEqual(
     commandLineArgs(definitions, { argv: ['--file'] }),
-    { file: [] }
+    { file: [null] }
   )
 })
 
