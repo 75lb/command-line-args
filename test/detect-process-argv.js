@@ -26,4 +26,27 @@ tom.test('process.argv is left untouched', function () {
   a.deepStrictEqual(process.argv, ['node', 'filename', '--one', 'eins'])
 })
 
+tom.test('Electron main process with and without an app path', function () {
+  const originalProcess = global.process
+  const definitions = [
+    { name: 'first', type: Boolean },
+    { name: 'second', type: Boolean }
+  ]
+  const expected = { first: true, second: true }
+  try {
+    global.process = {
+      type: 'browser',
+      versions: { electron: '39.8.10' },
+      execArgv: [],
+      argv: ['example.exe', '--first', '--second']
+    }
+    a.deepStrictEqual(commandLineArgs(definitions), expected)
+    process.defaultApp = true
+    process.argv = ['electron.exe', 'app', '--first', '--second']
+    a.deepStrictEqual(commandLineArgs(definitions), expected)
+  } finally {
+    global.process = originalProcess
+  }
+})
+
 export default tom
