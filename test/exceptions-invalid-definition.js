@@ -190,4 +190,27 @@ tom.test('defaultOption on a Boolean type', function () {
   )
 })
 
+tom.test('rejects conflicting multiple modes on one option', function () {
+  const definitions = [
+    { name: 'verbose', type: Boolean },
+    { name: 'files', multiple: true, lazyMultiple: true }
+  ]
+  a.throws(
+    () => commandLineArgs(definitions, { argv: [] }),
+    err => err.name === 'INVALID_DEFINITIONS' && /files.*multiple.*lazyMultiple/.test(err.message)
+  )
+})
+
+tom.test('allows distinct multiple modes on different options', function () {
+  const definitions = [
+    { name: 'files', multiple: true, lazyMultiple: false },
+    { name: 'tags', multiple: false, lazyMultiple: true }
+  ]
+  const argv = ['--files', 'one', 'two', '--tags', 'foo', '--tags', 'bar']
+  a.deepStrictEqual(commandLineArgs(definitions, { argv }), {
+    files: ['one', 'two'],
+    tags: ['foo', 'bar']
+  })
+})
+
 export default tom
