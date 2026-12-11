@@ -14,14 +14,11 @@
   },
   "scripts": {
     "test": "npm run test:ci",
-    "test:ci": "75lb-nature test-runner test/*.js",
+    "test:ci": "75lb-nature test-runner test/test.js",
     "dist": "75lb-nature cjs-build index.js"
   },
   "type": "module",
-  "exports": {
-    ".": "./index.js",
-    "./fromTo": "./lib/from-to.js"
-  },
+  "exports": "./index.js",
   "keywords": [
     "argv",
     "parse",
@@ -58,6 +55,5 @@
     ]
   },
   "dependencies": {
-    "array-back": "^6.2.3"
   }
 }

@@ -1,93 +1,130 @@
-import { fromTo, single, positional } from './lib/from-to.js'
+import util from 'node:util'
+util.inspect.defaultOptions.depth = 6
+util.inspect.defaultOptions.breakLength = process?.stdout?.columns || 80
+util.inspect.defaultOptions.maxArrayLength = Infinity
 
-async function defaultOutput (val) { return val }
+class ParseResult {
+  static builder (argv) {
+    throw new Error('not implemented')
+  }
 
-const toPresets = {
-  singleOptionValue (arg, index, argv, valueIndex) {
-    return valueIndex > 1 || arg.startsWith('--')
-  },
-
-  multipleOptionValue (arg, index, argv, valueIndex) {
-    return arg.startsWith('--')
+  static remove (argv) {
+    throw new Error('not implemented')
   }
 }
 
-class CommandLineArgs {
-  constructor (argv) {
-    if (argv) {
-      this.argv = argv.slice()
+/* Don't overload the defaut Array constructor */
+class Argv extends Array {
+  static createFromArray (argv) {
+    const result = new this()
+    if (typeof argv === 'string') {
+      result.push(...argv.split('&').filter(a => a))
     } else {
-      this.argv = process.argv.slice(2)
+      result.push(...argv)
     }
-    this.origArgv = this.argv.slice()
+    return result
   }
+  toString () {
+    return this.join('&')
+  }
+  remove (re) {
+    const result = this.toString().replace(re, '')
+    this.length = 0
+    const argv = Argv.createFromArray(result)
+    this.push(...argv)
+  }
+}
 
-  async parse (optionDefinitions) {
-    const result = {}
-
-    const notPositionals = optionDefinitions.filter(d => d.extractor !== 'positional')
-    for (const def of notPositionals) {
-      def.output = def.output || defaultOutput
-      let extraction
-      if (def.extractor === 'fromTo') {
-        const to = def.toPreset ? toPresets[def.toPreset] : def.to
-        if (def.repeatable) {
-          extraction = []
-          let keepGoing = true
-          while (keepGoing) {
-            const argLength = this.argv.length
-            const extractionStep = fromTo(this.argv, { from: def.from, to, remove: true })
-            if (extractionStep.length) {
-              extraction.push(extractionStep)
-            }
-            keepGoing = argLength !== this.argv.length
-          }
-        } else {
-          extraction = fromTo(this.argv, { from: def.from, to, remove: true })
-        }
-        const output = await def.output(extraction)
-        if (output !== undefined) {
-          result[def.name] = output
-        }
-
-      } else if (def.extractor === 'single') {
-        if (def.repeatable) {
-          extraction = []
-          let keepGoing = true
-          while (keepGoing) {
-            const argLength = this.argv.length
-            const extractionStep = single(this.argv, def.single, { remove: true })
-            if (extractionStep.length) {
-              extraction.push(extractionStep)
-            }
-            keepGoing = argLength !== this.argv.length
-          }
-        } else {
-          extraction = single(this.argv, def.single, { remove: true })
-        }
-        const output = await def.output(extraction)
-        if (output !== undefined) {
-          result[def.name] = output
-        }
-      } else {
-        throw new Error('Extractor not found: ' + def.extractor)
-      }
+class Flag extends ParseResult {
+  static get re () {
+    const reSource = '(?<=^|&){flag}(?=$|&)'
+    return new RegExp(reSource.replace(/{flag}/g, this.flag), 'm')
+  }
+  static builder (argv, flag) {
+    if (!flag) {
+      throw new Error('flag required')
     }
-
-    /* Do the positionals backwards, so removing them doesn't mess up the position config */
-    const positionals = optionDefinitions.filter(d => d.extractor === 'positional')
-    positionals.sort((a, b) => b.position - a.position)
-
-    if (positionals.length) {
-      for (const def of positionals) {
-        def.output = def.output || defaultOutput
-        const extraction = positional(this.argv, def.position - 1, { remove: true })
-        result[def.name] = await def.output(extraction)
-      }
-    }
-
+    this.flag = flag
+    const result = new this()
+    result.flag = this.re.test(argv)
     return result
   }
 }
 
-export default CommandLineArgs
+class SingleOption extends ParseResult {
+  static get re () {
+    const re = /(?<=^|&){optionName}&(\S+?)(?=$|&)/m
+    return new RegExp(re.source.replace(/{optionName}/g, this.optionName), re.flags)
+  }
+  static builder (argv, optionName) {
+    if (!optionName) {
+      throw new Error('optionName required')
+    }
+    this.optionName = optionName
+    const result = new this()
+    const match = this.re.exec(argv)
+    if (match) {
+      result.option = match[1]
+    }
+    return result
+  }
+}
+
+class MultipleValues extends ParseResult {
+  static get re () {
+    const re = /(?<=^|&){optionName}&(.*?)(?=$|&--)/m
+    return new RegExp(
+      re.source.replace(/{optionName}/g, this.optionName),
+      this.options.repeatable ? `${re.flags}g` : re.flags
+    )
+  }
+  static builder (argv, optionName, options = {}) {
+    if (!optionName) {
+      throw new Error('optionName required')
+    }
+    this.optionName = optionName
+    this.options = options
+    const result = new this()
+    if (this.options.repeatable) {
+      const matches = Array.from(argv.toString().matchAll(this.re))
+      if (matches.length) {
+        result.values = matches.map(match => match[1].split('&'))
+      }
+    } else {
+      const match = this.re.exec(argv)
+      if (match) {
+        result.values = match[1].split('&')
+      }
+    }
+    return result
+  }
+}
+
+class Commands extends ParseResult {
+  /* TODO: make re an array, the first to test against the argv is used for both builder and remove */
+  static get re () {
+    const re = /({command})&?(.*?)&?(?={command}|&END|$)/g
+    const reSource = re.source
+      .replace(/{command}/g, this.commandNames.map(c => `(?<=&)${c}|${c}(?=&)`).join('|'))
+    return new RegExp(reSource, re.flags)
+  }
+  static builder (argv, commandNames) {
+    const result = new this()
+    this.commandNames = commandNames
+    // console.log(this.re, argv.toString())
+    const matches = Array.from(argv.toString().matchAll(this.re))
+    if (matches) {
+      result.commands = matches
+        .filter(match => match[1])
+        .map(match => ({ name: match[1], argv: Argv.createFromArray(match[2]) }))
+    }
+    return result
+  }
+  static remove (argv) {
+    argv.remove(this.re)
+    argv.remove(/&END/)
+    return argv
+  }
+}
+
+export { ParseResult, Argv, Flag, SingleOption, Commands, MultipleValues }
