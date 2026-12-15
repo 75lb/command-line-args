@@ -15,18 +15,24 @@ class ParseResult {
 
 /* Don't overload the defaut Array constructor */
 class Argv extends Array {
+  static splitArgvString (argvString) {
+    return argvString.split(/<(.*?)>/).filter(arg => arg)
+  }
+
   static createFromArray (argv) {
     const result = new this()
     if (typeof argv === 'string') {
-      result.push(...argv.split('&').filter(a => a))
+      result.push(...this.splitArgvString(argv))
     } else {
       result.push(...argv)
     }
     return result
   }
+
   toString () {
-    return this.join('&')
+    return this.map(s => `<${s}>`).join('')
   }
+
   remove (re) {
     const result = this.toString().replace(re, '')
     this.length = 0
@@ -53,7 +59,7 @@ class Flag extends ParseResult {
 
 class SingleOption extends ParseResult {
   static get re () {
-    const re = /(?<=^|&){optionName}&(\S+?)(?=$|&)/m
+    const re = /(?<=<{optionName}>)<(\S+?)>(?=$|<)/m
     return new RegExp(re.source.replace(/{optionName}/g, this.optionName), re.flags)
   }
   static builder (argv, optionName) {
@@ -63,6 +69,7 @@ class SingleOption extends ParseResult {
     this.optionName = optionName
     const result = new this()
     const match = this.re.exec(argv)
+    // console.log(this.re, argv.toString())
     if (match) {
       result.option = match[1]
     }
@@ -72,7 +79,8 @@ class SingleOption extends ParseResult {
 
 class MultipleValues extends ParseResult {
   static get re () {
-    const re = /(?<=^|&){optionName}&(.*?)(?=$|&--)/m
+    // const re = /(?<=^|&){optionName}&(.*?)(?=$|&--)/m
+    const re = /(?<=<{optionName}>)(\S+?)(?=$|<--)/m
     return new RegExp(
       re.source.replace(/{optionName}/g, this.optionName),
       this.options.repeatable ? `${re.flags}g` : re.flags
@@ -88,12 +96,12 @@ class MultipleValues extends ParseResult {
     if (this.options.repeatable) {
       const matches = Array.from(argv.toString().matchAll(this.re))
       if (matches.length) {
-        result.values = matches.map(match => match[1].split('&'))
+        result.values = matches.map(match => Argv.splitArgvString(match[1]))
       }
     } else {
       const match = this.re.exec(argv)
       if (match) {
-        result.values = match[1].split('&')
+        result.values = Argv.splitArgvString(match[1])
       }
     }
     return result
@@ -103,9 +111,9 @@ class MultipleValues extends ParseResult {
 class Commands extends ParseResult {
   /* TODO: make re an array, the first to test against the argv is used for both builder and remove */
   static get re () {
-    const re = /({command})&?(.*?)&?(?={command}|&END|$)/g
+    const re = /<==({command})>(.*?)(?=<==(?:{command})>|<END>|$)/gm
     const reSource = re.source
-      .replace(/{command}/g, this.commandNames.map(c => `(?<=&)${c}|${c}(?=&)`).join('|'))
+      .replace(/{command}/g, this.commandNames.join('|'))
     return new RegExp(reSource, re.flags)
   }
   static builder (argv, commandNames) {
@@ -124,6 +132,12 @@ class Commands extends ParseResult {
     argv.remove(this.re)
     argv.remove(/&END/)
     return argv
+  }
+}
+
+class Commands2 extends Commands {
+  static get re () {
+    const re = /(<==(?:io-read|parse-again)>)(.*?)(?=<==(?:parse-again|package-data)>|$)/gm
   }
 }
 

@@ -14,7 +14,7 @@
   },
   "scripts": {
     "test": "npm run test:ci",
-    "test:ci": "75lb-nature test-runner test/test.js",
+    "test:ci": "75lb-nature test-runner test/*.js",
     "dist": "75lb-nature cjs-build index.js"
   },
   "type": "module",
