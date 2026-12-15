@@ -1,4 +1,4 @@
-import a from 'node:assert/strict' // nodev15
+import { strict as a } from 'node:assert'
 import { Argv, Commands, CommandsNoIndicator } from 'command-line-args'
 
 const [test, only, skip] = [new Map(), new Map(), new Map()]

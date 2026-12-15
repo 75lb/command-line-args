@@ -1,8 +1,3 @@
-import util from 'node:util'
-util.inspect.defaultOptions.depth = 6
-util.inspect.defaultOptions.breakLength = process?.stdout?.columns || 80
-util.inspect.defaultOptions.maxArrayLength = Infinity
-
 class ParseResult {
   static builder (argv) {
     throw new Error('not implemented')
