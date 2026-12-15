@@ -9,6 +9,12 @@ test.set('multiple values', async function () {
   a.deepEqual(result.values, ['one', 'one'])
 })
 
+test.set('with list terminator', async function () {
+  const result = MultipleValues.builder(Argv.createFromArray(['clive', '--one', 'one', 'END', 'one', '--two']), '--one')
+  // this.data = result
+  a.deepEqual(result.values, ['one'])
+})
+
 test.set('repeatables', async function () {
   const processArgv = [
     '--var', 'option1', 'one',

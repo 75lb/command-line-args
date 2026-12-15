@@ -75,7 +75,7 @@ class SingleOption extends ParseResult {
 class MultipleValues extends ParseResult {
   static get re () {
     // const re = /(?<=^|&){optionName}&(.*?)(?=$|&--)/m
-    const re = /(?<=<{optionName}>)(\S+?)(?=$|<--)/m
+    const re = /(?<=<{optionName}>)(\S+?)(?=<END>|$|<--)/m
     return new RegExp(
       re.source.replace(/{optionName}/g, this.optionName),
       this.options.repeatable ? `${re.flags}g` : re.flags
