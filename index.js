@@ -38,7 +38,7 @@ class Argv extends Array {
 
 class Flag extends ParseResult {
   static get re () {
-    const reSource = '(?<=^|&){flag}(?=$|&)'
+    const reSource = '<{flag}>'
     return new RegExp(reSource.replace(/{flag}/g, this.flag), 'm')
   }
   static builder (argv, flag) {
