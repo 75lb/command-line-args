@@ -109,7 +109,7 @@ class MultipleValues extends ParseResult {
 }
 
 class Commands extends ParseResult {
-  /* TODO: make re an array, the first to test against the argv is used for both builder and remove */
+  /* TODO: make re an array, the first to test against the argv is used for both builder and remove. WHY?? Because lots of simple regexes are better than one complex regex? */
   static get re () {
     const re = /<==({command})>(.*?)(?=<==(?:{command})>|<END>|$)/gm
     const reSource = re.source
@@ -130,15 +130,18 @@ class Commands extends ParseResult {
   }
   static remove (argv) {
     argv.remove(this.re)
-    argv.remove(/&END/)
+    argv.remove(/<END>/)
     return argv
   }
 }
 
-class Commands2 extends Commands {
+class CommandsNoIndicator extends Commands {
   static get re () {
-    const re = /(<==(?:io-read|parse-again)>)(.*?)(?=<==(?:parse-again|package-data)>|$)/gm
+    const re = /<({command})>(.*?)(?=<(?:{command})>|<END>|$)/gm
+    const reSource = re.source
+      .replace(/{command}/g, this.commandNames.join('|'))
+    return new RegExp(reSource, re.flags)
   }
 }
 
-export { ParseResult, Argv, Flag, SingleOption, Commands, MultipleValues }
+export { ParseResult, Argv, Flag, SingleOption, Commands, MultipleValues, CommandsNoIndicator }

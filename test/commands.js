@@ -1,5 +1,5 @@
 import a from 'node:assert/strict' // nodev15
-import { Argv, Commands } from 'command-line-args'
+import { Argv, Commands, CommandsNoIndicator } from 'command-line-args'
 
 const [test, only, skip] = [new Map(), new Map(), new Map()]
 
@@ -45,6 +45,16 @@ test.set('test the regex', async function () {
       [ 'command', '' ]
     ]
   )
+})
+
+test.set('commands no indicator', async function () {
+  const processArgv = [ 'io-read', '--inputs', 'src/short/array-back.js', 'parse', 'spec', '--match-list', '../dcdoc/parse/lib/result/match-list.js' ]
+  const result = CommandsNoIndicator.builder(Argv.createFromArray(processArgv), ['io-read', 'parse'])
+  // this.data = result
+  a.equal(result.commands[0].name, 'io-read')
+  a.equal(result.commands[1].name, 'parse')
+  a.deepEqual(Array.from(result.commands[0].argv), [ '--inputs', 'src/short/array-back.js' ])
+  a.deepEqual(Array.from(result.commands[1].argv), [ 'spec', '--match-list', '../dcdoc/parse/lib/result/match-list.js' ])
 })
 
 export { test, only, skip }
