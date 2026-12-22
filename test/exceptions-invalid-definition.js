@@ -190,4 +190,15 @@ tom.test('defaultOption on a Boolean type', function () {
   )
 })
 
+tom.test('multiple and lazyMultiple both set', function () {
+  const optionDefinitions = [
+    { name: 'one', multiple: true, lazyMultiple: true }
+  ]
+  const argv = ['--one', '1']
+  a.throws(
+    () => commandLineArgs(optionDefinitions, { argv }),
+    err => err.name === 'INVALID_DEFINITIONS'
+  )
+})
+
 export default tom
