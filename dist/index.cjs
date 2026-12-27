@@ -22,7 +22,7 @@ const re = {
   short: /^-([^\d-])$/,
   long: /^--(\S+)/,
   combinedShort: /^-[^\d-]{2,}$/,
-  optEquals: /^(--\S+?)=(.*)/
+  optEquals: /^(--\S+?)=(.*)/s
 };
 
 /**

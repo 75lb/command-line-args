@@ -37,4 +37,10 @@ tom.test('value contains "="', function () {
   a.strictEqual(result['my-url'], 'my-url?q=123=1')
 })
 
+tom.test('value contains line breaks', function () {
+  const value = 'first\nsecond\r\nthird\n'
+  const result = commandLineArgs({ name: 'script' }, { argv: ['--script=' + value] })
+  a.strictEqual(result.script, value)
+})
+
 export default tom
