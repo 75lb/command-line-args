@@ -87,7 +87,9 @@ The `--depth` option expects a `Number`. If no value was set, you will receive `
 <a name="module_option-definition--OptionDefinition+alias"></a>
 
 #### option.alias : <code>string</code>
-getopt-style short option names. Can be any single character (unicode included) except a digit or hyphen.
+getopt-style short option names. Can be any single character (unicode included) except a hyphen.
+
+A digit alias must be passed on its own, such as `-1`. Without the alias, `-1` is a negative value.
 
 ```js
 const optionDefinitions = [

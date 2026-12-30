@@ -27,7 +27,7 @@ import Output from './lib/output.js'
  * @throws `INVALID_DEFINITIONS`
  *   - If an option definition is missing the required `name` property
  *   - If an option definition has a `type` value that's not a function
- *   - If an alias is numeric, a hyphen or a length other than 1
+ *   - If an alias is a hyphen or a length other than 1
  *   - If an option definition name was used more than once
  *   - If an option definition alias was used more than once
  *   - If more than one option definition has `defaultOption: true`

@@ -19,6 +19,7 @@ var camelCase = require('lodash.camelcase');
  * @static
  */
 const re = {
+  numericShort: /^-(\d)$/,
   short: /^-([^\d-])$/,
   long: /^--(\S+)/,
   combinedShort: /^-[^\d-]{2,}$/,
@@ -244,7 +245,9 @@ class OptionDefinition {
     this.type = definition.type || String;
 
     /**
-    * getopt-style short option names. Can be any single character (unicode included) except a digit or hyphen.
+    * getopt-style short option names. Can be any single character (unicode included) except a hyphen.
+    *
+    * A digit alias must be passed on its own, such as `-1`. Without the alias, `-1` is a negative value.
     *
     * ```js
     * const optionDefinitions = [
@@ -459,17 +462,6 @@ class Definitions extends Array {
 
     let invalidOption;
 
-    const numericAlias = this.some(def => {
-      invalidOption = def;
-      return t.isDefined(def.alias) && t.isNumber(def.alias)
-    });
-    if (numericAlias) {
-      halt(
-        'INVALID_DEFINITIONS',
-        'Invalid option definition: to avoid ambiguity an alias cannot be numeric [--' + invalidOption.name + ' alias is -' + invalidOption.alias + ']'
-      );
-    }
-
     const multiCharacterAlias = this.some(def => {
       invalidOption = def;
       return t.isDefined(def.alias) && def.alias.length !== 1
@@ -535,6 +527,8 @@ class Definitions extends Array {
    * @returns {Definition}
    */
   get (arg, caseInsensitive) {
+    const numericShort = re.numericShort.exec(arg);
+    if (numericShort) return this.find(def => def.alias === numericShort[1])
     if (isOption(arg)) {
       if (re.short.test(arg)) {
         const shortOptionName = getOptionName(arg);
@@ -667,9 +661,12 @@ class ArgvParser {
         continue
       }
 
+      /* An exact one-digit short argument is a value unless that alias exists. */
+      const numericDef = re.numericShort.test(arg) ? definitions.get(arg) : undefined;
+
       /* handle long or short option */
-      if (isOption(arg)) {
-        def = definitions.get(arg, this.options.caseInsensitive);
+      if (numericDef || isOption(arg)) {
+        def = numericDef || definitions.get(arg, this.options.caseInsensitive);
         value = undefined;
         if (def) {
           value = def.isBoolean() ? true : null;
@@ -919,7 +916,7 @@ class GroupedOutput extends Output {
  * @throws `INVALID_DEFINITIONS`
  *   - If an option definition is missing the required `name` property
  *   - If an option definition has a `type` value that's not a function
- *   - If an alias is numeric, a hyphen or a length other than 1
+ *   - If an alias is a hyphen or a length other than 1
  *   - If an option definition name was used more than once
  *   - If an option definition alias was used more than once
  *   - If more than one option definition has `defaultOption: true`
