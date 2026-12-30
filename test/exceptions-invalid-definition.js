@@ -16,9 +16,9 @@ tom.test('throws when no definition.name specified', function () {
   )
 })
 
-tom.test('throws if dev set a numeric alias', function () {
+tom.test('throws if an alias is a number instead of a string', function () {
   const optionDefinitions = [
-    { name: 'colours', alias: '1' }
+    { name: 'colours', alias: 1 }
   ]
   const argv = ['--colours', 'red']
 

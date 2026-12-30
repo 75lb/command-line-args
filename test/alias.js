@@ -36,4 +36,25 @@ tom.test('one boolean, one string', function () {
   })
 })
 
+
+tom.test('a declared digit alias takes precedence over a negative value', function () {
+  const optionDefinitions = [
+    { name: 'first', alias: '1', type: Boolean },
+    { name: 'values', type: Number, multiple: true, defaultOption: true }
+  ]
+  const argv = ['-1', '-2', '-12', '-1.5']
+  a.deepStrictEqual(commandLineArgs(optionDefinitions, { argv }), {
+    first: true,
+    values: [-2, -12, -1.5]
+  })
+})
+
+tom.test('a digit alias can take a value in case-insensitive mode', function () {
+  const optionDefinitions = [{ name: 'count', alias: '1', type: Number }]
+  const argv = ['-1', '-2']
+  a.deepStrictEqual(commandLineArgs(optionDefinitions, { argv, caseInsensitive: true }), {
+    count: -2
+  })
+})
+
 export default tom
